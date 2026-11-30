@@ -36,6 +36,13 @@ cp .env.example .env        # 填入 TELEGRAM_BOT_TOKEN 和 TELEGRAM_CHAT_ID
 ./scripts/pm2.sh start      # 再执行一次，保存进程列表
 ```
 
+以后更新代码：在监控机器上运行 `./update.sh`。它会：
+1. 执行 `git pull --ff-only`；如果本地改过已跟踪的文件，会直接停下，不会覆盖。
+2. 如果依赖有变化，执行 `npm ci`。
+3. 执行 `pm2 restart` 重启主网和测试网两个监控进程；进程还没有启动过的话，就直接启动。
+
+只更新其中一个网络：`./update.sh testnet` 或 `./update.sh mainnet`。
+
 `scripts/pm2.sh` 的所有用法：
 
 | 命令 | 作用 |
