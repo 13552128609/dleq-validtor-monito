@@ -1,0 +1,20 @@
+{
+  "name": "pluto",
+  "label": "本地pluto",
+  "chainId": null,
+  "rpc": ["/home/jacob/wanchain/dleq-validtor-test/data/node0/gwan.ipc"],
+  "explorer": null,
+  "forks": { "dleqV2Epoch": null, "accountabilityEpoch": null },
+  "forksEnvFile": "/home/jacob/wanchain/dleq-validtor-test/data/fork-epochs.env",
+  "accountabilityParams": {
+    "JailBaseEpochs": 2, "JailMaxEpochs": 12, "JailPointsPerOffense": 3, "EvictPoints": 6, "EvictionCooldown": 3,
+    "DecayEpochs": 7, "DecayAmount": 3,
+    "IdleEpochs": 2, "IdleEvictJailCount": 2, "IdleFastMinExpected": 50,
+    "FastWindow": 2, "FastBlockMinExpected": 10, "FastBlockRatioBps": 3000,
+    "SemiWindow": 4, "BlockMinExpected": 50, "BlockMinExpectedRP": 2, "RPMissAllMinExpected": 3,
+    "RPSevereMinExpected": 6, "RPSevereRatioBps": 3000, "JailRatioBps": 5000, "IdleExpectedRPMin": 1,
+    "MaxJailPerEpoch": 2, "MaxEvictPerEpoch": 2, "JailWeightBps": 0, "RPSampleSeats": 25
+  },
+  "telegram": { "enabled": false },
+  "aliases": {}
+}

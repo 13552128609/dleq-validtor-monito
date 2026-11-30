@@ -1,0 +1,26 @@
+{
+  "name": "dleq-validator-monitor",
+  "version": "1.0.0",
+  "description": "Wanchain mainnet/testnet validator accountability, fork, exit and chain-quality monitor with Telegram reports",
+  "private": true,
+  "type": "commonjs",
+  "main": "bin/monitor.js",
+  "engines": {
+    "node": ">=20.18.1"
+  },
+  "scripts": {
+    "mainnet": "node bin/monitor.js --net mainnet",
+    "testnet": "node bin/monitor.js --net testnet",
+    "dry:mainnet": "node bin/monitor.js --net mainnet --once --dry-run --report-now",
+    "dry:testnet": "node bin/monitor.js --net testnet --once --dry-run --report-now",
+    "test": "node --test",
+    "start": "./scripts/pm2.sh start",
+    "stop": "./scripts/pm2.sh stop",
+    "status": "./scripts/pm2.sh status"
+  },
+  "dependencies": {
+    "ethers": "^6.17.0",
+    "pm2": "^6.0.8",
+    "undici": "^7.30.2"
+  }
+}

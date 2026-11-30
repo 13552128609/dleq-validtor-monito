@@ -1,0 +1,18 @@
+{
+  "name": "mainnet",
+  "label": "主网",
+  "chainId": 888,
+  "rpc": ["https://gwan-ssl.wandevs.org:56891"],
+  "explorer": { "tx": "https://www.wanscan.org/tx/", "address": "https://www.wanscan.org/address/" },
+  "forks": { "dleqV2Epoch": 20820, "accountabilityEpoch": 20827 },
+  "accountabilityParams": {
+    "JailBaseEpochs": 14, "JailMaxEpochs": 56, "JailPointsPerOffense": 14, "EvictPoints": 42, "EvictionCooldown": 90,
+    "DecayEpochs": 30, "DecayAmount": 14,
+    "IdleEpochs": 7, "IdleEvictJailCount": 3, "IdleFastMinExpected": 200,
+    "FastWindow": 7, "FastBlockMinExpected": 50, "FastBlockRatioBps": 3000,
+    "SemiWindow": 14, "BlockMinExpected": 200, "BlockMinExpectedRP": 6, "RPMissAllMinExpected": 10,
+    "RPSevereMinExpected": 20, "RPSevereRatioBps": 3000, "JailRatioBps": 5000, "IdleExpectedRPMin": 2,
+    "MaxJailPerEpoch": 2, "MaxEvictPerEpoch": 2, "JailWeightBps": 0, "RPSampleSeats": 25
+  },
+  "aliases": {}
+}

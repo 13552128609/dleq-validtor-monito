@@ -1,0 +1,37 @@
+{
+  "reportTimes": [
+    "12:00"
+  ],
+  "reportWindowHours": 24,
+  "pollIntervalSec": 60,
+  "rpcTimeoutMs": 30000,
+  "rpcFailAlertCount": 5,
+  "startupNotice": true,
+  "timezone": "Asia/Shanghai",
+  "stateDir": "./data",
+  "chainQuality": {
+    "thresholds": {
+      "min": 500,
+      "critical": 618,
+      "nonCritical": 800
+    },
+    "sampleSlots": 720,
+    "alertBelow": "critical",
+    "checkIntervalSec": 300
+  },
+  "exits": {
+    "maxScanBlocks": 5000,
+    "initialLookbackBlocks": 1440
+  },
+  "accountability": {
+    "maxBoundariesPerTick": 3,
+    "predict": true
+  },
+  "telegram": {
+    "enabled": true,
+    "apiBase": "https://api.telegram.org",
+    "disablePreview": true,
+    "maxMessageChars": 4000
+  },
+  "aliases": {}
+}
