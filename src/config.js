@@ -6,7 +6,7 @@
  *   TELEGRAM_BOT_TOKEN            bot token
  *   TELEGRAM_CHAT_ID[_<NET>]      group chat id (the per-network one wins)
  *   TELEGRAM_THREAD_ID[_<NET>]    topic id in a forum group (optional)
- *   TELEGRAM_PROXY                http proxy for api.telegram.org (else HTTPS_PROXY)
+ *   TELEGRAM_PROXY                http proxy for api.telegram.org (optional; unset = direct)
  *   RPC_<NET>                     comma-separated RPC list (http(s) URL or IPC path)
  */
 
@@ -67,7 +67,11 @@ function loadConfig(net, overrides = {}) {
   cfg.telegram.token = env.TELEGRAM_BOT_TOKEN || cfg.telegram.token || '';
   cfg.telegram.chatId = env[`TELEGRAM_CHAT_ID_${NET}`] || env.TELEGRAM_CHAT_ID || cfg.telegram.chatId || '';
   // forum group: the topic to post in (the second number of a t.me/c/<chat>/<topic>/<msg> link)
-  cfg.telegram.proxy = env.TELEGRAM_PROXY || cfg.telegram.proxy || env.HTTPS_PROXY || env.https_proxy || '';
+  // optional: set -> api.telegram.org through this http(s) proxy; unset or empty -> direct
+  cfg.telegram.proxy = String(env.TELEGRAM_PROXY ?? cfg.telegram.proxy ?? '').trim();
+  if (cfg.telegram.proxy && !/^https?:\/\/[^\s/]+/.test(cfg.telegram.proxy)) {
+    throw new Error(`TELEGRAM_PROXY "${cfg.telegram.proxy}" must be an http(s) URL, e.g. http://127.0.0.1:7897 (leave it empty for a direct connection)`);
+  }
   cfg.telegram.threadId = env[`TELEGRAM_THREAD_ID_${NET}`] || env.TELEGRAM_THREAD_ID || cfg.telegram.threadId || '';
 
   // pluto: fork epochs come from the test repo's fork-epochs.env

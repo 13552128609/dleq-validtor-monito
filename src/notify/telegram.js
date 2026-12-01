@@ -9,8 +9,8 @@
 
 const { sleep } = require('../rpc');
 
-// With a proxy (TELEGRAM_PROXY, else HTTPS_PROXY from the environment) requests go through undici's
-// ProxyAgent; Node's global fetch ignores proxy variables.
+// TELEGRAM_PROXY set: requests go through undici's ProxyAgent. Not set: direct connection (Node's
+// global fetch ignores HTTPS_PROXY, so a system-wide proxy variable has no effect).
 function makeFetch(proxy) {
   if (!proxy) return fetch;
   const { fetch: ufetch, ProxyAgent } = require('undici');
@@ -18,12 +18,16 @@ function makeFetch(proxy) {
   return (url, opts) => ufetch(url, { ...opts, dispatcher });
 }
 
+// proxy URL for logs, without user:password
+const proxyText = (p) => (p ? p.replace(/\/\/[^@/]*@/, '//***@') : '');
+
 class Telegram {
   constructor(cfg, { dryRun = false, log = console } = {}) {
     this.cfg = cfg;
     this.log = log;
     this.dryRun = dryRun || !cfg.enabled || !cfg.token || !cfg.chatId;
     this.fetch = makeFetch(cfg.proxy);
+    this.route = cfg.proxy ? `proxy ${proxyText(cfg.proxy)}` : 'direct';
     if (!dryRun && cfg.enabled && (!cfg.token || !cfg.chatId)) {
       log.warn('[telegram] TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID not set: messages are printed only');
     }
@@ -78,7 +82,7 @@ class Telegram {
       } catch (e) {
         if (attempt >= 5) {
           const why = (e.cause && (e.cause.code || e.cause.message)) || '';
-          throw new Error(`telegram: ${e.message}${why ? ` (${why})` : ''}${this.cfg.proxy ? ` via proxy ${this.cfg.proxy}` : '; no proxy set (TELEGRAM_PROXY in .env)'}`);
+          throw new Error(`telegram: ${e.message}${why ? ` (${why})` : ''}${this.cfg.proxy ? ` via proxy ${proxyText(this.cfg.proxy)}` : '; direct, no TELEGRAM_PROXY set'}`);
         }
         await sleep(2000 * attempt);
         continue;

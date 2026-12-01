@@ -41,7 +41,7 @@ async function main() {
   const m = new Monitor(cfg, { dryRun: !!args.dryRun, log });
   const { chainId } = await m.chain.params();
   if (cfg.chainId && chainId !== cfg.chainId) throw new Error(`${m.client.target} has chain id ${chainId}, expected ${cfg.chainId} for ${net}`);
-  log.info(`[${net}] monitor v${VERSION} chain id ${chainId} via ${m.client.target}${args.dryRun ? ' (dry run)' : ''}`);
+  log.info(`[${net}] monitor v${VERSION} chain id ${chainId} via ${m.client.target}, telegram ${m.tg.route}${args.dryRun ? ' (dry run)' : ''}`);
 
   if (args.ping) {
     // check the Telegram settings: one test message to the configured chat / topic
