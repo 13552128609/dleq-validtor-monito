@@ -14,6 +14,11 @@
  *   --ping        send one test message to the configured Telegram chat / topic and exit
  */
 
+// Prefer IPv4: Node tries every address of a host and uses the first that connects. Behind a TUN
+// proxy the local IPv6 connect succeeds at once even when the proxy server has no IPv6, so the
+// connection is then reset (ECONNRESET). Putting IPv4 first makes Node connect over IPv4.
+require('node:dns').setDefaultResultOrder('ipv4first');
+
 const { loadConfig, parseArgs } = require('../src/config');
 const { Monitor, VERSION } = require('../src/scheduler');
 
