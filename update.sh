@@ -27,12 +27,18 @@ else
 fi
 
 # dependencies: install when package.json / package-lock.json changed or are not installed yet
-if ! git diff --quiet "$before" "$after" -- package.json package-lock.json || [ ! -x node_modules/.bin/pm2 ]; then
+if ! git diff --quiet "$before" "$after" -- package.json package-lock.json || [ ! -d node_modules/ethers ] || [ ! -d node_modules/undici ]; then
   npm ci --omit=dev --no-audit --no-fund
 fi
 
 # 2. restart the monitors (start them when they are not running yet)
-PM2="$(pwd)/node_modules/.bin/pm2"
+# pm2 binary: $PM2_BIN, else the pm2 on PATH (the one whose daemon already runs on this machine),
+# else the copy in node_modules. Using a different version than the running daemon makes pm2 warn
+# "In-memory PM2 is out-of-date".
+if [ -n "${PM2_BIN:-}" ]; then PM2="$PM2_BIN"
+elif command -v pm2 >/dev/null 2>&1; then PM2="$(command -v pm2)"
+else PM2="$(pwd)/node_modules/.bin/pm2"; fi
+echo "using $PM2 ($("$PM2" -v 2>/dev/null | tail -1))"
 mkdir -p logs data
 apps=()
 if [ -n "$net" ]; then apps=("wan-monitor-$net"); else apps=(wan-monitor-mainnet wan-monitor-testnet); fi

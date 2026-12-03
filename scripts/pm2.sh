@@ -23,10 +23,15 @@ need_node() {
 
 deps() {
   need_node
-  [ -x node_modules/.bin/pm2 ] && [ -d node_modules/ethers ] || npm install --omit=dev --no-audit --no-fund
+  [ -d node_modules/ethers ] && [ -d node_modules/undici ] && [ -x "$PM2" ] || npm install --omit=dev --no-audit --no-fund
 }
 
-PM2="$(pwd)/node_modules/.bin/pm2"
+# pm2 binary: $PM2_BIN, else the pm2 on PATH (the one whose daemon already runs on this machine),
+# else the copy in node_modules. Using a different version than the running daemon makes pm2 warn
+# "In-memory PM2 is out-of-date".
+if [ -n "${PM2_BIN:-}" ]; then PM2="$PM2_BIN"
+elif command -v pm2 >/dev/null 2>&1; then PM2="$(command -v pm2)"
+else PM2="$(pwd)/node_modules/.bin/pm2"; fi
 only() { if [ -n "${1:-}" ]; then echo "--only wan-monitor-$1"; fi; }
 
 cmd="${1:-}"
