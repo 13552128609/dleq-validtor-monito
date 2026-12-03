@@ -85,7 +85,7 @@ cp .env.example .env        # 填入 TELEGRAM_BOT_TOKEN 和 TELEGRAM_CHAT_ID
 - 能直接访问 api.telegram.org 的机器：不设置 `TELEGRAM_PROXY`（或留空 `TELEGRAM_PROXY=`），直连。
 - 要经过代理才能访问的机器：在 `.env` 里设置 `TELEGRAM_PROXY=http://127.0.0.1:7897`（换成实际代理地址）。
 
-只有 `TELEGRAM_PROXY` 决定是否走代理，系统的 `HTTPS_PROXY` 环境变量不会被使用。代理只用于 Telegram，RPC 请求不经过代理。修改后用 `./scripts/pm2.sh ping` 测试，再 `./scripts/pm2.sh restart` 生效。启动日志会显示当前是直连还是走代理。
+只有 `TELEGRAM_PROXY` 决定是否走代理，系统的 `HTTPS_PROXY` 环境变量不会被使用。代理只用于 Telegram，RPC 请求不经过代理。修改后用 `./scripts/pm2.sh ping` 测试，再 `./scripts/pm2.sh restart` 生效。启动日志会显示当前是直连还是走代理。直连时报 `ECONNRESET` 的排查过程见 [docs/telegram-network-troubleshooting.md](docs/telegram-network-troubleshooting.md)。
 
 **发到群里的某个话题**：
 1. 用 @BotFather 创建 bot，把它拉进群，并确认它有在这个话题发言的权限。
