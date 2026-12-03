@@ -61,7 +61,7 @@ cp .env.example .env        # 填入 TELEGRAM_BOT_TOKEN 和 TELEGRAM_CHAT_ID
 进程名为 `wan-monitor-mainnet` 和 `wan-monitor-testnet`，具体定义在 `ecosystem.config.js`：
 - 进程崩溃后，等 10 秒自动重启；内存超过 300M 也会重启。
 - 日志写在 `logs/<net>.out.log` 和 `logs/<net>.err.log`。
-- 程序每次启动都会在群里发一条「监控已启动」，机器重启后可以据此确认监控已经恢复。
+- 程序每次启动都会在群里发一条「Accountability 监控已启动」，机器重启后可以据此确认监控已经恢复。
 
 开机自启依赖 `pm2 save` 保存的进程列表。如果这台机器上还有别的 pm2 进程，它们也会一起保存、一起恢复。
 

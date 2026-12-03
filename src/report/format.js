@@ -232,7 +232,7 @@ class Formatter {
   }
 
   startup(now, target, version) {
-    return `${this.head('监控已启动')}\nepoch ${now.epoch}/${now.slot}，块 ${now.head}，v${esc(version)}\nRPC ${esc(target)}`;
+    return `${this.head('Accountability 监控已启动')}\nepoch ${now.epoch}/${now.slot}，块 ${now.head}，v${esc(version)}\nRPC ${esc(target)}`;
   }
 }
 
