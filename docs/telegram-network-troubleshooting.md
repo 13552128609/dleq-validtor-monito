@@ -323,7 +323,7 @@ DNS 修好后，发送仍然时好时坏。改了启动通知的标题后，两�
   - 其他告警本来就是失败后每一轮重试，线路不稳定时会晚到，但不会丢。
 - **建议**：在 `.env` 里设置 `TELEGRAM_PROXY=http://127.0.0.1:10081`，监控不再需要在本机解析 Telegram 域名，可以去掉 DNS 超时这一类失败。
 
-## 10. 方案：两台 hysteria2 自动轮换（sing-box urltest）
+## 10. 两台 hysteria2 自动轮换（sing-box urltest）
 
 > 状态：已在监控机上配置。配置后经过 10081 连 Telegram 10 次，全部成功（302），每次 1.53～1.76 秒；此前同一测试是 5 次超时。还需要观察一段时间，确认长期稳定。
 
@@ -423,6 +423,69 @@ for i in $(seq 10); do curl -x http://127.0.0.1:10081 -sS -m 10 -o /dev/null -w 
 - **按延迟选，不按丢包率选**：测速只是一次请求，测速那一刻正常的线路仍可能在两次测速之间断断续续。`interval` 调短可以减轻，但不能完全避免。
 - **没有「这次失败就立刻换一台重试」**：urltest 只在测速时切换。
 - **两台都是 hysteria2（UDP）**：如果问题在服务器或某条线路，轮换有效；如果是本地网络对 UDP 整体限速或干扰，两台会同时变差。多跑几次 10.4 的延迟测试：经常一好一坏，说明轮换有用；经常同时超时，就需要在组里加一个基于 TCP 的节点（VLESS+Reality、Trojan 等）。
+
+## 11. 第四层原因：代理服务器没有 IPv6（12 月 3 日）
+
+### 11.1 现象
+
+配置轮换后，curl 经过 10081 已经稳定，但 sing-box 日志里仍有 IPv6 连接失败：
+
+```
+inbound/tun[tun-in]: inbound connection to [2001:67c:4e8:f004::9]:443
+outbound/hysteria2[proxy-1]: outbound connection to [2001:67c:4e8:f004::9]:443
+ERROR connection: connection download closed: remote error: dial tcp6 [2001:67c:4e8:f004::9]:443: connect: network is unreachable
+
+inbound/tun[tun-in]: inbound connection to 149.154.166.110:443
+outbound/hysteria2[proxy-1]: outbound connection to 149.154.166.110:443      # IPv4 正常
+```
+
+### 11.2 原因
+
+- sing-box 的 DNS 策略是 `prefer_ipv4`，对 `api.telegram.org` 同时返回 IPv4（149.154.166.110）和 IPv6（2001:67c:4e8:f004::9）地址。
+- Node 连接时会同时尝试 IPv4 和 IPv6，哪个先连上就用哪个。在 TUN 模式下，本机到 TUN 的连接是立即成功的，所以 Node 经常选中 IPv6。
+- 代理服务器去连这个 IPv6 地址时报 `network is unreachable`：**代理服务器没有 IPv6 网络**，连接被断开，Node 报 `ECONNRESET`。
+- 这也是 9.2 节里 `curl -6` 出现「TLS 被断开」、Node 比 curl 失败更多的原因：curl 默认先用 IPv4，Node 则会选中先连上的 IPv6。
+
+### 11.3 处理
+
+把 sing-box 的 DNS 策略改为只返回 IPv4：
+
+```
+sudo cp /etc/sing-box/config.json /etc/sing-box/config.json.bak4
+sudo jq '.dns.strategy = "ipv4_only"' /etc/sing-box/config.json.bak4 | sudo tee /etc/sing-box/config.json >/dev/null
+sudo sing-box check -c /etc/sing-box/config.json && sudo systemctl restart sing-box
+```
+
+副作用：整台机器访问所有域名都只用 IPv4，包括国内直连、本来能用 IPv6 的网站，一般感觉不到差别。回滚：用 `config.json.bak4` 覆盖回去并重启 sing-box。
+
+### 11.4 验证
+
+```
+$ getent ahostsv6 api.telegram.org
+::ffff:149.154.166.110 STREAM api.telegram.org      # IPv4 映射地址，说明已经没有真正的 IPv6 地址
+::ffff:149.154.166.110 DGRAM
+::ffff:149.154.166.110 RAW
+
+$ for i in 1 2 3 4 5; do node -e "fetch('https://api.telegram.org').then(r=>console.log(r.status),e=>console.log(e.cause?.code||e.message))"; done
+200
+200
+200
+200
+200
+```
+
+`::ffff:149.154.166.110` 不是真正的 IPv6 地址，而是 IPv4 地址的映射写法：查不到 IPv6 记录时，`getent ahostsv6` 会这样显示 IPv4 地址。Node 返回 `200` 而不是 curl 的 `302`，是因为 `fetch` 会自动跟随跳转。Node 连续 5 次全部成功，此前同样的测试是超时、ECONNRESET、ECONNRESET。
+
+## 12. 总结
+
+| 层次 | 问题 | 处理 | 状态 |
+|---|---|---|---|
+| 1 | 系统 DNS 绕过 sing-box，被污染成 31.13.67.33 | sing-box 增加 `127.0.0.1:1053` 入口，resolved 指向它（第 3、5 节） | 已解决 |
+| 2 | resolved 误配成 `DNS=8.8.8.8`，查询时而没被 TUN 截获 | 改为 `DNS=127.0.0.1:1053`（第 8 节） | 已解决 |
+| 3 | hysteria2 代理线路不稳定，10 次里 5 次超时 | 两台 hysteria2 用 urltest 自动轮换（第 9、10 节） | 已解决，10 次全部成功 |
+| 4 | 代理服务器没有 IPv6，IPv6 连接被断开 | sing-box `dns.strategy` 改为 `ipv4_only`（第 11 节） | 已解决，Node 5 次全部成功 |
+
+监控程序这边的相关改动：`TELEGRAM_PROXY` 改为可选（`1468e4a`）、关闭 RPC 告警（`49de38b`）、启动通知改名（`bb96879`）、启动通知失败后重试（`7688467`）。发送失败的告警每一轮都会重试，网络出问题时只会晚到，不会丢。
 
 ## 附：为什么测试网命令之后，群里出现了主网报告（推测，待确认）
 
