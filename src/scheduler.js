@@ -8,6 +8,7 @@
  *   4. chain quality level     -> alert when it drops to `alertBelow` or worse, and on recovery
  *   (RPC failures are logged; Telegram alerts for them only when rpcFailAlertCount > 0)
  *   5. at the daily reportTimes (e.g. 12:00 in cfg.timezone) the summary report
+ * The startup notice is sent at the first tick and retried every tick until it goes through.
  * A failing collector is recorded and shown in the report; it never stops the loop. A cursor only
  * advances after its alert was sent, so an event is never lost and never sent twice.
  */
@@ -38,6 +39,8 @@ class Monitor {
     this.stopped = false;
     this.lastCqCheck = 0;
     this.latest = {}; // last collector results, reused by the report
+    this.startupPending = false; // startup notice not sent yet
+    this.startedAt = Math.floor(Date.now() / 1000);
   }
 
   async send(text) {
@@ -107,6 +110,7 @@ class Monitor {
       return { ok: false };
     }
     await this.checkRpc(true);
+    await this.sendStartupNotice(now);
 
     // 1. forks
     const f = await this.run('分叉', errors, async () => {
@@ -192,10 +196,15 @@ class Monitor {
     st.save();
   }
 
-  async startupNotice() {
-    if (!this.cfg.startupNotice) return;
-    const now = await this.chain.now();
-    await this.send(this.fmt.startup(now, this.client.target, VERSION));
+  // Startup notice: tried at every tick until sent, like the other alerts; a failure is only logged.
+  async sendStartupNotice(now) {
+    if (!this.startupPending) return;
+    try {
+      await this.send(this.fmt.startup(now, this.client.target, VERSION, this.startedAt));
+      this.startupPending = false;
+    } catch (e) {
+      this.log.error(`[${this.cfg.name}] startup notice (retry next tick): ${e.message}`);
+    }
   }
 
   nextReportText() {
@@ -205,11 +214,7 @@ class Monitor {
 
   async loop() {
     this.log.info(`[${this.cfg.name}] daily report at ${this.cfg.reportTimes.join(', ')} ${this.cfg.timezone}, next ${this.nextReportText()}`);
-    try {
-      await this.startupNotice();
-    } catch (e) {
-      this.log.error(`[${this.cfg.name}] startup notice: ${e.message}`);
-    }
+    this.startupPending = !!this.cfg.startupNotice;
     while (!this.stopped) {
       const t0 = Date.now();
       try {

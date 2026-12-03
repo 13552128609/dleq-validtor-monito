@@ -231,8 +231,10 @@ class Formatter {
     return down ? `${this.head('RPC 不可用')}\n${esc(detail || '')}` : this.head('RPC 已恢复');
   }
 
-  startup(now, target, version) {
-    return `${this.head('Accountability 监控已启动')}\nepoch ${now.epoch}/${now.slot}，块 ${now.head}，v${esc(version)}\nRPC ${esc(target)}`;
+  // startedAt: process start (unix s); shown when the notice goes out later because of send failures
+  startup(now, target, version, startedAt) {
+    const late = startedAt && Math.floor(Date.now() / 1000) - startedAt > 120 ? `\n启动于 ${this.time(startedAt)}（通知因发送失败延后）` : '';
+    return `${this.head('Accountability 监控已启动')}\nepoch ${now.epoch}/${now.slot}，块 ${now.head}，v${esc(version)}\nRPC ${esc(target)}${late}`;
   }
 }
 
