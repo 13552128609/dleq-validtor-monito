@@ -6,6 +6,7 @@
  *   2. accountability events   -> immediate alert, queued for the next report
  *   3. voluntary exits         -> immediate alert, queued for the next report
  *   4. chain quality level     -> alert when it drops to `alertBelow` or worse, and on recovery
+ *   (RPC failures are logged; Telegram alerts for them only when rpcFailAlertCount > 0)
  *   5. at the daily reportTimes (e.g. 12:00 in cfg.timezone) the summary report
  * A failing collector is recorded and shown in the report; it never stops the loop. A cursor only
  * advances after its alert was sent, so an event is never lost and never sent twice.
@@ -64,8 +65,13 @@ class Monitor {
     }
   }
 
+  // RPC down / recovered alerts; rpcFailAlertCount 0 (the default) turns them off, failures are only logged
   async checkRpc(ok, err) {
     const st = this.state;
+    if (!this.cfg.rpcFailAlertCount) {
+      if (st.get('rpcDown')) st.set('rpcDown', false);
+      return;
+    }
     if (ok && st.get('rpcDown')) {
       await this.send(this.fmt.rpcAlert(false));
       st.set('rpcDown', false);

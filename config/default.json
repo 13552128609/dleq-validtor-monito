@@ -5,7 +5,7 @@
   "reportWindowHours": 24,
   "pollIntervalSec": 60,
   "rpcTimeoutMs": 30000,
-  "rpcFailAlertCount": 5,
+  "rpcFailAlertCount": 0,
   "startupNotice": true,
   "timezone": "Asia/Shanghai",
   "stateDir": "./data",
